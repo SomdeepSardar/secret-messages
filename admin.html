@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Messages — Admin</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 1.5rem 1rem;
+    }
+    .container { max-width: 780px; margin: 0 auto; }
+    .card {
+      background: #1e293b;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      margin-bottom: 1.5rem;
+    }
+    .login-card { max-width: 400px; margin: 4rem auto; }
+    h1 { font-size: 1.35rem; margin-bottom: 0.35rem; }
+    h2 { font-size: 1.1rem; margin-bottom: 1rem; color: #e2e8f0; }
+    p.sub { font-size: 0.875rem; color: #94a3b8; margin-bottom: 1.25rem; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      gap: 1rem;
+    }
+    label { display: block; font-size: 0.82rem; color: #cbd5e1; margin-bottom: 0.3rem; }
+    input[type="text"], input[type="email"], input[type="password"] {
+      width: 100%;
+      padding: 0.7rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.92rem;
+    }
+    input:focus { outline: none; border-color: #38bdf8; }
+    .field { margin-bottom: 1rem; }
+    .row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 0.65rem;
+      align-items: end;
+    }
+    @media (max-width: 600px) {
+      .row { grid-template-columns: 1fr; }
+    }
+    .code-group { display: flex; gap: 0.4rem; }
+    button {
+      padding: 0.7rem 1rem;
+      border: none;
+      border-radius: 8px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.secondary { background: #334155; color: #f8fafc; }
+    button.danger { background: #ef4444; color: #fff; padding: 0.4rem 0.7rem; font-size: 0.8rem; }
+    button.sm { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hidden { display: none; }
+    .error { color: #f87171; font-size: 0.85rem; margin-top: 0.6rem; }
+    .ok { color: #4ade80; font-size: 0.85rem; margin-top: 0.6rem; }
+
+    .list-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.85rem;
+      margin-bottom: 0.65rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .friend-meta { flex: 1; min-width: 200px; }
+    .friend-name { font-weight: 600; font-size: 0.95rem; }
+    .friend-url {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      word-break: break-all;
+      margin-top: 0.25rem;
+    }
+    .badge {
+      display: inline-block;
+      background: #1e3a5f;
+      color: #7dd3fc;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge.unknown { background: #3f2b2b; color: #fca5a5; }
+    .msg-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .msg-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.55rem;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .msg-time { font-size: 0.76rem; color: #94a3b8; }
+    .msg-text { font-size: 0.95rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .actions { display: flex; gap: 0.4rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- LOGIN VIEW -->
+    <div id="loginView" class="card login-card">
+      <h1>Admin Login</h1>
+      <p class="sub">Sign in with your Firebase Email &amp; Password to manage links and view matched messages.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" required placeholder="admin@example.com" />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" style="width:100%;">Sign In</button>
+        <div id="loginError" class="error"></div>
+      </form>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboardView" class="hidden">
+      <div class="topbar">
+        <div>
+          <h1>Secret Messages Admin</h1>
+          <p class="sub" style="margin:0;">Target inbox: <strong id="targetLabel">somdeep</strong></p>
+        </div>
+        <button id="logoutBtn" class="secondary">Sign Out</button>
+      </div>
+
+      <!-- ADD FRIEND & GENERATE LINK -->
+      <div class="card">
+        <h2>Add Friend &amp; Generate Link</h2>
+        <form id="addFriendForm">
+          <div class="row">
+            <div>
+              <label for="friendName">Friend's Name</label>
+              <input type="text" id="friendName" required placeholder="e.g., Rahul" />
+            </div>
+            <div>
+              <label for="friendCode">Tracking Code (optional)</label>
+              <div class="code-group">
+                <input type="text" id="friendCode" placeholder="Auto-generated if blank" />
+                <button type="button" id="genCodeBtn" class="secondary" title="Generate random code">↻</button>
+              </div>
+            </div>
+            <div>
+              <button type="submit">Add Friend</button>
+            </div>
+          </div>
+          <div id="friendStatus"></div>
+        </form>
+
+        <div id="friendsList" style="margin-top:1.25rem;">
+          <p class="sub">Loading friends...</p>
+        </div>
+      </div>
+
+      <!-- MATCHED MESSAGES INBOX -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+          <h2 style="margin:0;">Inbox (<span id="msgCount">0</span>)</h2>
+          <span class="sub" style="margin:0; font-size:0.78rem;">Live updates enabled</span>
+        </div>
+        <div id="messagesList">
+          <p class="sub">Waiting for messages...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    // Must match your index.html config
+    const firebaseConfig = {
+        apiKey: "AIzaSyDb9zB44wpyQa10JDEnK5bxXMnsuFhL-GM",
+        authDomain: "secret-me-d5e2b.firebaseapp.com",
+        projectId: "secret-me-d5e2b",
+        storageBucket: "secret-me-d5e2b.firebasestorage.app",
+        messagingSenderId: "19876652438",
+        appId: "1:19876652438:web:93cae2d897c5e44f10a9b7"
+    };
+
+    const TARGET_USER = "somdeep"; // Must match the ?to= value used in index.html
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const loginView = document.getElementById("loginView");
+    const dashboardView = document.getElementById("dashboardView");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const addFriendForm = document.getElementById("addFriendForm");
+    const friendNameInput = document.getElementById("friendName");
+    const friendCodeInput = document.getElementById("friendCode");
+    const genCodeBtn = document.getElementById("genCodeBtn");
+    const friendStatus = document.getElementById("friendStatus");
+    const friendsListEl = document.getElementById("friendsList");
+    const messagesListEl = document.getElementById("messagesList");
+    const msgCountEl = document.getElementById("msgCount");
+    document.getElementById("targetLabel").textContent = TARGET_USER;
+
+    let codeToName = {};
+    let friendsData = [];
+    let messagesData = [];
+    let unsubFriends = null;
+    let unsubMessages = null;
+
+    // Build base URL pointing to index.html in the same directory
+    function buildLink(code) {
+      const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+      return `${baseDir}?to=${encodeURIComponent(TARGET_USER)}&s=${encodeURIComponent(code)}`;
+    }
+
+    // Generate collision-free random alphanumeric code
+    function generateUniqueCode(length = 5) {
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // excludes confusing chars like 0/O, 1/l
+      let code = "";
+      do {
+        code = "";
+        for (let i = 0; i < length; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+      } while (codeToName[code]);
+      return code;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    genCodeBtn.addEventListener("click", () => {
+      friendCodeInput.value = generateUniqueCode(5);
+    });
+
+    // --- Auth ---
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("email").value.trim(),
+          document.getElementById("password").value
+        );
+        loginForm.reset();
+      } catch (err) {
+        loginError.textContent = "Invalid email or password.";
+        console.error(err);
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubFriends) { unsubFriends(); unsubFriends = null; }
+      if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+
+      if (user) {
+        loginView.classList.add("hidden");
+        dashboardView.classList.remove("hidden");
+        startListeners();
+      } else {
+        dashboardView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+      }
+    });
+
+    // --- Realtime Firestore Listeners ---
+    function startListeners() {
+      const friendsRef = collection(db, "users", TARGET_USER, "friends");
+      unsubFriends = onSnapshot(friendsRef, (snap) => {
+        friendsData = [];
+        codeToName = {};
+        snap.forEach((docSnap) => {
+          const data = docSnap.data();
+          friendsData.push({ code: docSnap.id, name: data.name, createdAt: data.createdAt });
+          codeToName[docSnap.id] = data.name;
+        });
+        friendsData.sort((a, b) => a.name.localeCompare(b.name));
+        renderFriends();
+        renderMessages(); // re-resolve sender names immediately
+      }, (err) => {
+        friendsListEl.innerHTML = `<p class="error">Failed to load friends: ${escapeHtml(err.message)}</p>`;
+      });
+
+      const msgsRef = query(
+        collection(db, "users", TARGET_USER, "messages"),
+        orderBy("createdAt", "desc")
+      );
+      unsubMessages = onSnapshot(msgsRef, (snap) => {
+        messagesData = [];
+        snap.forEach((docSnap) => {
+          messagesData.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        renderMessages();
+      }, (err) => {
+        messagesListEl.innerHTML = `<p class="error">Failed to load messages: ${escapeHtml(err.message)}</p>`;
+      });
+    }
+
+    // --- Add Friend ---
+    addFriendForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      friendStatus.textContent = "";
+      friendStatus.className = "";
+
+      const name = friendNameInput.value.trim();
+      let code = friendCodeInput.value.trim();
+
+      if (!name) return;
+      if (!code) code = generateUniqueCode(5);
+
+      // Keep code URL-safe
+      code = code.replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!code) {
+        friendStatus.textContent = "Code must contain letters or numbers.";
+        friendStatus.className = "error";
+        return;
+      }
+
+      if (codeToName[code]) {
+        friendStatus.textContent = `Code "${code}" is already assigned to ${codeToName[code]}.`;
+        friendStatus.className = "error";
+        return;
+      }
+
+      try {
+        await setDoc(doc(db, "users", TARGET_USER, "friends", code), {
+          name,
+          createdAt: serverTimestamp()
+        });
+        addFriendForm.reset();
+        friendStatus.textContent = `Added ${name} with code "${code}".`;
+        friendStatus.className = "ok";
+      } catch (err) {
+        console.error(err);
+        friendStatus.textContent = "Error saving friend.";
+        friendStatus.className = "error";
+      }
+    });
+
+    // --- Render Friends ---
+    function renderFriends() {
+      if (friendsData.length === 0) {
+        friendsListEl.innerHTML = `<p class="sub">No friends added yet. Add one above to generate a tracking link.</p>`;
+        return;
+      }
+
+      friendsListEl.innerHTML = friendsData.map((f) => {
+        const url = buildLink(f.code);
+        return `
+          <div class="list-item">
+            <div class="friend-meta">
+              <div class="friend-name">${escapeHtml(f.name)} <span class="badge">${escapeHtml(f.code)}</span></div>
+              <div class="friend-url">${escapeHtml(url)}</div>
+            </div>
+            <div class="actions">
+              <button class="sm secondary" data-copy="${escapeHtml(url)}">Copy Link</button>
+              <button class="danger" data-del-friend="${escapeHtml(f.code)}">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      friendsListEl.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(btn.dataset.copy);
+            const orig = btn.textContent;
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = orig), 1200);
+          } catch {
+            prompt("Copy this link:", btn.dataset.copy);
+          }
+        });
+      });
+
+      friendsListEl.querySelectorAll("[data-del-friend]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm(`Remove mapping for code "${btn.dataset.delFriend}"?`)) return;
+          await deleteDoc(doc(db, "users", TARGET_USER, "friends", btn.dataset.delFriend));
+        });
+      });
+    }
+
+    // --- Render Matched Messages ---
+    function renderMessages() {
+      msgCountEl.textContent = messagesData.length;
+
+      if (messagesData.length === 0) {
+        messagesListEl.innerHTML = `<p class="sub">No messages yet.</p>`;
+        return;
+      }
+
+      messagesListEl.innerHTML = messagesData.map((m) => {
+        const src = m.src || "direct";
+        const matchedName = codeToName[src];
+        const senderBadge = matchedName
+          ? `<span class="badge">${escapeHtml(matchedName)} (${escapeHtml(src)})</span>`
+          : `<span class="badge unknown">Unknown / Direct (${escapeHtml(src)})</span>`;
+
+        const timeStr = m.createdAt?.toDate
+          ? m.createdAt.toDate().toLocaleString()
+          : "Just now";
+
+        return `
+          <div class="msg-card">
+            <div class="msg-header">
+              <div>${senderBadge} <span class="msg-time">${escapeHtml(timeStr)}</span></div>
+              <button class="danger" data-del-msg="${escapeHtml(m.id)}">Delete</button>
+            </div>
+            <div class="msg-text">${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      }).join("");
+
+      messagesListEl.querySelectorAll("[data-del-msg]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this message?")) return;
+          await deleteDoc(doc(db, "users", TARGET_USER, "messages", btn.dataset.delMsg));
+        });
+      });
+    }
+  </script>
+</body>
+</html>
