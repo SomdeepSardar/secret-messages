@@ -119,6 +119,14 @@
     }
     .msg-time { font-size: 0.76rem; color: #94a3b8; }
     .msg-text { font-size: 0.95rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .msg-device {
+      margin-top: 0.6rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid #1e293b;
+      font-size: 0.74rem;
+      color: #64748b;
+      word-break: break-word;
+    }
     .actions { display: flex; gap: 0.4rem; }
   </style>
 </head>
@@ -216,14 +224,14 @@
     // Must match your index.html config
     const firebaseConfig = {
         apiKey: "AIzaSyDb9zB44wpyQa10JDEnK5bxXMnsuFhL-GM",
-        authDomain: "secret-me-d5e2b.firebaseapp.com",
         projectId: "secret-me-d5e2b",
         storageBucket: "secret-me-d5e2b.firebasestorage.app",
+        authDomain: "secret-me-d5e2b.firebaseapp.com",
         messagingSenderId: "19876652438",
         appId: "1:19876652438:web:93cae2d897c5e44f10a9b7"
     };
 
-    const TARGET_USER = "somdeep"; // Must match the ?to= value used in index.html
+    const TARGET_USER = "somdeep";
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -250,15 +258,13 @@
     let unsubFriends = null;
     let unsubMessages = null;
 
-    // Build base URL pointing to index.html in the same directory
     function buildLink(code) {
       const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
       return `${baseDir}?to=${encodeURIComponent(TARGET_USER)}&s=${encodeURIComponent(code)}`;
     }
 
-    // Generate collision-free random alphanumeric code
     function generateUniqueCode(length = 5) {
-      const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // excludes confusing chars like 0/O, 1/l
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
       let code = "";
       do {
         code = "";
@@ -328,7 +334,7 @@
         });
         friendsData.sort((a, b) => a.name.localeCompare(b.name));
         renderFriends();
-        renderMessages(); // re-resolve sender names immediately
+        renderMessages();
       }, (err) => {
         friendsListEl.innerHTML = `<p class="error">Failed to load friends: ${escapeHtml(err.message)}</p>`;
       });
@@ -360,7 +366,6 @@
       if (!name) return;
       if (!code) code = generateUniqueCode(5);
 
-      // Keep code URL-safe
       code = code.replace(/[^a-zA-Z0-9_-]/g, "");
       if (!code) {
         friendStatus.textContent = "Code must contain letters or numbers.";
@@ -433,7 +438,7 @@
       });
     }
 
-    // --- Render Matched Messages ---
+    // --- Render Matched Messages (Method A + Method B) ---
     function renderMessages() {
       msgCountEl.textContent = messagesData.length;
 
@@ -453,6 +458,13 @@
           ? m.createdAt.toDate().toLocaleString()
           : "Just now";
 
+        const deviceHtml = m.device
+          ? `<div class="msg-device">
+               ${escapeHtml(m.device.platform || "unknown")} · ${escapeHtml(m.device.screen || "?")} (${escapeHtml(m.device.pixelRatio || 1)}x) · ${escapeHtml(m.device.language || "")} · ${escapeHtml(m.device.timezone || "")}<br/>
+               ${escapeHtml(m.device.userAgent || "")}
+             </div>`
+          : "";
+
         return `
           <div class="msg-card">
             <div class="msg-header">
@@ -460,6 +472,7 @@
               <button class="danger" data-del-msg="${escapeHtml(m.id)}">Delete</button>
             </div>
             <div class="msg-text">${escapeHtml(m.text)}</div>
+            ${deviceHtml}
           </div>
         `;
       }).join("");
